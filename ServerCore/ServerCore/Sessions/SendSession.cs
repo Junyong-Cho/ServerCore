@@ -1,6 +1,5 @@
 using ServerCore.Buffers;
 using System.Net.Sockets;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -151,7 +150,6 @@ partial class Session
                 Release();
                 return;
             }
-
 
             try
             {

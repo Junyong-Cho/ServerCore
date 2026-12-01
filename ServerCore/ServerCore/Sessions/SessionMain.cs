@@ -16,6 +16,8 @@ public abstract partial class Session
     volatile int _version = 0;
 
     ISessionManager? _sessionManager;
+    protected ISessionManager? SessionManager => _sessionManager;
+
     Action<ISessionManager>? _onConnectCallback;
     Action<ISessionManager>? _onDisconnectCallback;
 
@@ -24,7 +26,6 @@ public abstract partial class Session
     public bool Disconnected => _isDisconnected == 1;
 
     protected object _lock = new();
-
 
     protected Socket? _socket;
 
