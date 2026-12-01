@@ -123,7 +123,7 @@ public abstract partial class Session
         }
     }
 
-    protected virtual void Disconnect()
+    public virtual void Disconnect()
     {
         if (Interlocked.Exchange(ref _isDisconnected, 1) == 1)
             return;

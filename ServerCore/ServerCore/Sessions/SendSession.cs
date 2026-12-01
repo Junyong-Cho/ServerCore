@@ -26,7 +26,7 @@ partial class Session
         }
     }
 
-    protected void Send(ReadOnlySpan<byte> data)
+    public void Send(ReadOnlySpan<byte> data)
     {
         ArraySegment<byte> segment = SendBufferHandler.Open(data.Length);
 
@@ -37,7 +37,7 @@ partial class Session
         Send(wrapper);
     }
 
-    protected void Send(string data)
+    public void Send(string data)
     {
         ArraySegment<byte> segment = SendBufferHandler.Open(Encoding.UTF8.GetMaxByteCount(data.Length));
 
@@ -48,7 +48,7 @@ partial class Session
         Send(wrapper);
     }
 
-    protected void Send<S>(S data) where S : unmanaged
+    public void Send<S>(S data) where S : unmanaged
     {
         int size;
 
@@ -69,7 +69,7 @@ partial class Session
         Send(wrapper);
     }
 
-    protected virtual void Send(SendBufferWrapper wrapper)
+    public virtual void Send(SendBufferWrapper wrapper)
     {
         if (TryHold() == false)
             return;
