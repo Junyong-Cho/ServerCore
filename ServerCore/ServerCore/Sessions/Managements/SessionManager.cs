@@ -1,48 +1,33 @@
 ﻿using ServerCore.Buffers;
 using System.Net.Sockets;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 
 namespace ServerCore.Sessions.Managements
 {
-    public interface ISessionManager { }
-
-    public class SessionManager<S> : ISessionManager where S : Session, new()
+    public abstract class SessionManager<S> where S : Session, new()
     {
         readonly S _session;
-        readonly int _version;
         readonly long _sessionId;
         public long SessionId => _sessionId;
+        int _version;
 
-        public SessionManager(Socket socket, Action<ISessionManager>? managerInitializer = null, Action<S>? sessionInitializer = null)
+        public SessionManager(S session)
+        {
+            if (session == null)
+                throw new ArgumentException(nameof(session));
+
+            _sessionId = SessionIdGenerator.Next();
+
+            _session = session;
+        }
+
+        internal void Start(Socket socket)
         {
             if (socket == null)
                 throw new ArgumentNullException(nameof(socket));
 
-            _sessionId = SessionIdGenerator.Next();
-
-            _session = SessionPool<S>.Rent(sessionInitializer);
-
-            _session.Start(socket, out _version, managerInitializer, this);
-        }
-
-        public void RegisterOnConnect(Action<ISessionManager?>? callback)
-        {
-            _session.RegisterOnConnect(callback, _version);
-        }
-
-        public void RegisterOnDisconnect(Action<ISessionManager?>? callback)
-        {
-            _session.RegisterOnDisconnect(callback, _version);
-        }
-
-        public bool TryConfigureSession<TState>(TState state, Func<S, TState, bool> configure)
-        {
-            if (configure == null)
-                throw new ArgumentNullException(nameof(configure));
-
-            return _session.TryConfigureSession(_version, state, configure);
+            _session.Start(socket, out _version);
         }
 
         public void Send(ReadOnlySpan<byte> data)
@@ -100,5 +85,7 @@ namespace ServerCore.Sessions.Managements
         {
             _session.Disconnect(_version);
         }
+
+        public abstract int OnRecv(ArraySegment<byte> segment);
     }
 }

@@ -37,7 +37,6 @@ public abstract class SocketListener<S> where S : Session, new()
 
     protected virtual void OnStart() { }
     protected virtual void OnRegister() { }
-    protected abstract void SessionManagerInitializer(ISessionManager? manager);
 
     public virtual void Start(int argsCount = 10, int listenCount = 1000)
     {
@@ -93,7 +92,19 @@ public abstract class SocketListener<S> where S : Session, new()
         {
             if (args.SocketError == SocketError.Success)
             {
-                SessionManager<S> manager = new(args.AcceptSocket!, SessionManagerInitializer, _sessionInitializer);
+                S session = SessionPool<S>.Rent(_sessionInitializer);
+                SessionManager<S> manager;
+                try
+                {
+                    manager = CreateSessionManager(session);
+                }
+                catch
+                {
+                    SessionPool<S>.Return(session);
+                    throw;
+                }
+
+                manager.Start(args.AcceptSocket!);
             }
         }
         catch (Exception e)
@@ -107,4 +118,6 @@ public abstract class SocketListener<S> where S : Session, new()
                 RegisterAccp(args);
         }
     }
+
+    protected abstract SessionManager<S> CreateSessionManager(S session);
 }

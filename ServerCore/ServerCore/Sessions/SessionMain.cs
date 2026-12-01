@@ -1,6 +1,5 @@
 using ServerCore.Buffers;
 using ServerCore.Sessions.Collections;
-using ServerCore.Sessions.Managements;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
@@ -14,13 +13,6 @@ public abstract partial class Session
     protected volatile int _isReleased = 0;
     protected volatile bool _isSending = false;
     volatile int _version = 0;
-
-    ISessionManager? _sessionManager;
-    protected ISessionManager? SessionManager => _sessionManager;
-
-    Action<ISessionManager>? _onConnectCallback;
-    Action<ISessionManager>? _onDisconnectCallback;
-
     public int Version => _version;
 
     public bool Disconnected => _isDisconnected == 1;
@@ -46,12 +38,10 @@ public abstract partial class Session
 
     protected virtual void OnConnect()
     {
-        _onConnectCallback?.Invoke(_sessionManager!);
     }
 
     protected virtual void OnDisconnect()
     {
-        _onDisconnectCallback?.Invoke(_sessionManager!);
     }
 
     internal Action? ReturnPool;
@@ -74,7 +64,7 @@ public abstract partial class Session
         _sendArgs.Completed += OnSendComplete;
     }
 
-    internal virtual void Start(Socket socket, out int version, Action<ISessionManager>? sessionManagerInit = null, ISessionManager? sessionManager = null)
+    public virtual void Start(Socket socket, out int version)
     {
         lock (_lock)
         {
@@ -89,10 +79,7 @@ public abstract partial class Session
 
         try
         {
-            _sessionManager = sessionManager;
-
-            sessionManagerInit?.Invoke(_sessionManager!);
-            _remote = _socket.RemoteEndPoint!;
+            _remote = _socket.RemoteEndPoint;
             OnConnect();
             RegisterRecv();
         }
@@ -100,71 +87,6 @@ public abstract partial class Session
         {
             Console.WriteLine("OnConnect Error");
             LogExceptionAndDisconnect(e);
-        }
-        finally
-        {
-            Release();
-        }
-    }
-
-    internal bool TryConfigureSession<TSession, TState>(int version, TState state, Func<TSession, TState, bool> configure) where TSession : Session
-    {
-        if (TryHold() == false)
-            return false;
-
-        try
-        {
-            lock (_lock)
-            {
-                if (_version != version || _isDisconnected == 1)
-                    return false;
-
-                bool res = configure((TSession)this, state);
-
-                return res;
-            }
-        }
-        finally
-        {
-            Release();
-        }
-    }
-
-    internal void RegisterOnConnect(Action<ISessionManager?>? callback, int version)
-    {
-        if (TryHold() == false)
-            return;
-
-        try
-        {
-            lock (_lock)
-            {
-                if (_version != version)
-                    return;
-
-                _onConnectCallback = callback;
-            }
-        }
-        finally
-        {
-            Release();
-        }
-    }
-
-    internal void RegisterOnDisconnect(Action<ISessionManager?>? callback, int version)
-    {
-        if (TryHold() == false)
-            return;
-
-        try
-        {
-            lock (_lock)
-            {
-                if (_version != version)
-                    return;
-
-                _onDisconnectCallback = callback;
-            }
         }
         finally
         {
@@ -265,9 +187,6 @@ public abstract partial class Session
             }
             finally
             {
-                _sessionManager = null;
-                _onConnectCallback = null;
-                _onDisconnectCallback = null;
                 ReturnPool?.Invoke();
             }
         }
