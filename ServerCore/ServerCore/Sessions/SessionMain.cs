@@ -14,6 +14,7 @@ public abstract partial class Session
     protected volatile bool _isSending = false;
     volatile int _version = 0;
     public int Version => _version;
+    int _started = 0;
 
     public bool Disconnected => _isDisconnected == 1;
 
@@ -66,6 +67,10 @@ public abstract partial class Session
 
     public virtual void Start(Socket socket, out int version)
     {
+        int started = Interlocked.Exchange(ref _started, 1);
+        if (started == 1)
+            throw new InvalidOperationException("이미 시작한 Session은 다시 시작할 수 없습니다.");
+
         lock (_lock)
         {
             Reset();
@@ -74,7 +79,10 @@ public abstract partial class Session
             if (TryHold() == false)
                 throw new InvalidOperationException("세션 초기화 작업 실패");
 
-            version = ++_version;
+            if (++_version == -1)
+                ++_version;
+
+            version = _version;
         }
 
         try
@@ -187,6 +195,7 @@ public abstract partial class Session
             }
             finally
             {
+                Interlocked.Exchange(ref _started, 0);
                 ReturnPool?.Invoke();
             }
         }

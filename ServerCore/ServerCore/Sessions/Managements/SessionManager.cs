@@ -10,7 +10,8 @@ namespace ServerCore.Sessions.Managements
         readonly S _session;
         readonly long _sessionId;
         public long SessionId => _sessionId;
-        int _version;
+        int _version = -1;
+        bool _started = false;
 
         public SessionManager(S session)
         {
@@ -26,6 +27,10 @@ namespace ServerCore.Sessions.Managements
         {
             if (socket == null)
                 throw new ArgumentNullException(nameof(socket));
+
+            if (_started == true)
+                throw new InvalidOperationException("이미 시작한 SessionManager는 다시 시작할 수 없습니다.");
+            _started = true;
 
             _session.Start(socket, out _version);
         }
@@ -83,6 +88,9 @@ namespace ServerCore.Sessions.Managements
 
         public virtual void Disconnect()
         {
+            if (_started == false)
+                throw new InvalidOperationException("시작하지 않은 SessionManager는 연결을 해제할 수 없습니다.");
+
             _session.Disconnect(_version);
         }
 
