@@ -45,6 +45,11 @@ public abstract partial class Session
     {
     }
 
+    protected virtual void Log(object log)
+    {
+        Console.WriteLine(log);
+    }
+
     internal Action? ReturnPool;
 
     public Session(int recvBufferSize = 1 << 16, int pendingListSize = 1024)
@@ -93,7 +98,7 @@ public abstract partial class Session
         }
         catch (Exception e)
         {
-            Console.WriteLine("OnConnect Error");
+            Log("OnConnect Error");
             LogExceptionAndDisconnect(e);
         }
         finally
@@ -134,17 +139,23 @@ public abstract partial class Session
         }
         catch (Exception e)
         {
-            Console.WriteLine(e);
+            Log(e);
         }
         _socket = null;
         Release();
     }
 
-    protected virtual void LogExceptionAndDisconnect(object? log)
+    void LogExceptionAndDisconnect(object? log)
     {
-        if (_isDisconnected == 0 && log != null)
-            Console.WriteLine(log);
-        Disconnect();
+        try
+        {
+            if (_isDisconnected == 0 && log != null)
+                Log(log);
+        }
+        finally
+        {
+            Disconnect();
+        }
     }
 
     protected virtual bool TryHold()
@@ -190,8 +201,8 @@ public abstract partial class Session
             }
             catch (Exception e)
             {
-                Console.WriteLine("OnDisconnect Error");
-                Console.WriteLine(e);
+                Log("OnDisconnect Error");
+                Log(e);
             }
             finally
             {

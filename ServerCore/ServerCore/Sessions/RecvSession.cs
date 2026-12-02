@@ -75,7 +75,7 @@ partial class Session
             }
             catch (Exception e)
             {
-                Console.WriteLine("OnRecv Error");
+                Log("OnRecv Error");
                 LogExceptionAndDisconnect(e);
                 return;
             }
